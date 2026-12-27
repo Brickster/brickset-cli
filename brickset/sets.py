@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 import sys
+import webbrowser
 from dataclasses import dataclass
 from typing import Any
 
@@ -98,6 +99,12 @@ def get_sets(filters: SetFilters, limit: int, order_by: str | None, extended: bo
     else:
         for lego_set in sets_json['sets']:
             _print_set(lego_set, id_only)
+
+
+def open_set(set_number: str) -> None:
+    url = f'https://brickset.com/sets/{set_number}'
+    if not webbrowser.open(url):
+        sys.exit(f'ERROR: could not open browser. Visit {url}')
 
 
 def update_set(id: str, owned: int | None, wanted: bool | None, notes: str | None, rating: int | None) -> None:
