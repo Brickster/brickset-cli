@@ -7,6 +7,23 @@ from brickset import sets
 
 class TestSets(unittest.TestCase):
 
+    @mock.patch('webbrowser.open')
+    def test_openSet(self, browser):
+        sets.open_set('75192-1')
+        browser.assert_called_once_with('https://brickset.com/sets/75192-1')
+
+    @mock.patch('webbrowser.open', return_value=False)
+    def test_openSet_browserUnavailable(self, browser):
+        with self.assertRaisesRegex(SystemExit, 'https://brickset.com/sets/75192-1'):
+            sets.open_set('75192-1')
+
+    @mock.patch('brickset.cache.save_cache')
+    @mock.patch('brickset.cache.get_cache', return_value={'sets': {}})
+    @mock.patch('brickset.api.execute_api_request')
+    def test_setId_resolvesOnFirstLookup(self, api, get_cache, save_cache):
+        api.return_value = {'sets': [{'setID': 52353, 'number': '910060', 'numberVariant': 1}]}
+        self.assertEqual('910060-1', next(cache.id_to_set_number_generator(['52353'])))
+
     @mock.patch('brickset.cache.update_cache')
     @mock.patch('builtins.print')
     @mock.patch('brickset.api.execute_api_request')

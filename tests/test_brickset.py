@@ -1,6 +1,7 @@
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -9,6 +10,25 @@ _BIN = os.path.join(os.path.dirname(__file__), '..', 'bin', 'brickset')
 
 
 class TestBrickset(unittest.TestCase):
+
+    def test_open_byNumberAndCachedId(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'cache').write_text(json.dumps({'sets': {'52353': '910060-1'}}))
+            script = root / 'browser.py'
+            script.write_text('import sys; print(sys.argv[1])')
+            env = dict(os.environ, BRICKSET_DIR=directory, BROWSER=f'"{sys.executable}" "{script}" %s')
+            for identifier in ('910060-1', '52353'):
+                with self.subTest(identifier=identifier):
+                    output = subprocess.check_output([_BIN, 'open', identifier], env=env, text=True)
+                    self.assertEqual('https://brickset.com/sets/910060-1', output.strip())
+
+    def test_open_rejectsInvalidArguments(self):
+        for args in ([], ['bad'], ['123', '456'], ['../123-1']):
+            with self.subTest(args=args):
+                result = subprocess.run([_BIN, 'open', *args], capture_output=True, text=True)
+                self.assertEqual(2, result.returncode)
+                self.assertIn('error:', result.stderr)
 
     def test_help(self):
         help_output = subprocess.check_output([_BIN, '-h'], text=True)

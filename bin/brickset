@@ -121,6 +121,25 @@ if __name__ == '__main__':
     minifig_parser.set_defaults(func=_validate_minifigs)
 
     # ------------------------------------------
+    # OPEN
+    # ------------------------------------------
+    open_parser = subparsers.add_parser('open', help='open a set on brickset.com')
+    open_parser.add_argument('identifier', help='Set ID or set number (e.g. 75192-1)')
+
+    def _open_set(identifier):
+        if re.fullmatch(r'[0-9]+', identifier):
+            set_number = next(cache.id_to_set_number_generator([identifier]))
+            if not set_number:
+                open_parser.error(f'no set found for set ID {identifier}')
+        elif re.fullmatch(r'[A-Za-z0-9._-]+-[0-9]+', identifier):
+            set_number = identifier
+        else:
+            open_parser.error('expected a numeric set ID or a set number such as 75192-1')
+        sets.open_set(set_number)
+
+    open_parser.set_defaults(func=_open_set)
+
+    # ------------------------------------------
     # INSTRUCTIONS
     # ------------------------------------------
     instructions_parser = subparsers.add_parser('instructions', help='get instructions', description='get instructions')

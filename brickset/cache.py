@@ -27,7 +27,7 @@ def update_cache(sets: list[dict[str, Any]], cache: dict[str, Any] | None = None
     cache = get_cache() if cache is None else cache
     for lego_set in sets:
         set_number = lego_set['number'] + '-' + str(lego_set['numberVariant'])
-        cache['sets'][lego_set['setID']] = set_number
+        cache['sets'][str(lego_set['setID'])] = set_number
         cache['sets'][set_number] = str(lego_set['setID'])
     save_cache(cache)
     return cache
