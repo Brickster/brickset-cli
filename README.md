@@ -21,6 +21,13 @@ $ brickset login
 # prompted for username/password to retrieve a user hash
 ```
 
+After logging in, use `brickset notes` to list your notes by Brickset set ID.
+
+```sh
+$ brickset notes
+1234: Missing the pilot's helmet
+```
+
 ## Running tests
 
 ```sh

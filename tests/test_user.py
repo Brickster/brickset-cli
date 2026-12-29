@@ -9,6 +9,29 @@ class TestUser(unittest.TestCase):
 
     @mock.patch('builtins.print')
     @mock.patch('brickset.user.api.execute_api_request')
+    def test_showNotes(self, mock_api, mock_print):
+        mock_api.return_value = {
+            'userNotes': [
+                {'setID': 1234, 'notes': "Missing the pilot's helmet"},
+                {'setID': 5678, 'notes': 'Café corner'},
+            ]
+        }
+        user.show_notes()
+        mock_api.assert_called_once_with('getUserNotes', include_hash=True)
+        self.assertEqual(mock_print.call_args_list, [
+            mock.call("1234: Missing the pilot's helmet"),
+            mock.call('5678: Café corner'),
+        ])
+
+    @mock.patch('builtins.print')
+    @mock.patch('brickset.user.api.execute_api_request')
+    def test_showNotes_whenEmpty(self, mock_api, mock_print):
+        mock_api.return_value = {'userNotes': []}
+        user.show_notes()
+        mock_print.assert_not_called()
+
+    @mock.patch('builtins.print')
+    @mock.patch('brickset.user.api.execute_api_request')
     def test_showUsage_all(self, mock_api, mock_print):
         mock_api.return_value = {
             'apiKeyUsage': [
