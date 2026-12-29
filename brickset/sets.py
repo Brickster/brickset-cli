@@ -12,7 +12,7 @@ from . import cache
 @dataclass
 class SetFilters:
     query: str | None = None
-    set_id: str | None = None
+    set_id: str | list[str] | None = None
     set_number: list[str] | None = None
     theme: list[str] | None = None
     subtheme: list[str] | None = None
@@ -76,10 +76,23 @@ def get_sets(filters: SetFilters, limit: int, order_by: str | None, extended: bo
     _validate_order_by(order_by)
     _validate_limit(limit)
 
+    set_id, set_numbers = filters.set_id, filters.set_number
+    if isinstance(set_id, list):
+        if len(set_id) == 1:
+            set_id = set_id[0]
+        else:
+            # Resolve IDs to a single setNumber query so ordering, limit and count apply to the whole selection.
+            set_numbers = [number for number in cache.id_to_set_number_generator(set_id) if number]
+            if not set_numbers:
+                if count:
+                    print(0)
+                return
+            set_id = None
+
     params: dict[str, Any] = {k: v for k, v in {
         'query': filters.query,
-        'setID': filters.set_id,
-        'setNumber': ','.join(filters.set_number) if filters.set_number else None,
+        'setID': set_id,
+        'setNumber': ','.join(set_numbers) if set_numbers else None,
         'theme': ','.join(filters.theme) if filters.theme else None,
         'subtheme': ','.join(filters.subtheme) if filters.subtheme else None,
         'year': ','.join(filters.year) if filters.year else None,

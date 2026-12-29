@@ -1,9 +1,12 @@
 import json
 import os
+import runpy
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 _BIN = os.path.join(os.path.dirname(__file__), '..', 'bin', 'brickset')
 
@@ -60,6 +63,35 @@ class TestBrickset(unittest.TestCase):
     def test_sets_positional_setId_isAccepted(self):
         result = subprocess.run([_BIN, 'sets', '1234'], capture_output=True, text=True)
         self.assertNotEqual(2, result.returncode)
+
+    @mock.patch('brickset.cache.get_cache', return_value={'sets': {'52353': '910060-1', '52356': '910063-1'}})
+    @mock.patch('brickset.cache.save_cache')
+    @mock.patch('brickset.api.execute_api_request', return_value={'sets': []})
+    def test_sets_identifierFilters(self, mock_api, mock_save, mock_cache):
+        for args, expected in [
+            (['--set-id', '52353', '52356'], {'setNumber': '910060-1,910063-1'}),
+            (['52353', '52356'], {'setNumber': '910060-1,910063-1'}),
+            (['910063-1', '910060-1'], {'setNumber': '910063-1,910060-1'}),
+            (['--set-id', '52353'], {'setID': '52353'}),
+            (['--number', '910063-1'], {'setNumber': '910063-1'}),
+        ]:
+            with self.subTest(args=args), mock.patch.object(sys, 'argv', [_BIN, 'sets', *args]):
+                mock_api.reset_mock()
+                with mock.patch.object(sys, 'path', sys.path.copy()):
+                    runpy.run_path(_BIN, run_name='__main__')
+                mock_api.assert_called_once_with('getSets', include_hash=True, params={**expected, 'pageSize': 20})
+
+    def test_sets_positional_mixedTypesError(self):
+        result = subprocess.run([sys.executable, _BIN, 'sets', '910063-1', '52353'], capture_output=True, text=True)
+        self.assertEqual(2, result.returncode)
+        self.assertIn('must all be set IDs or all set numbers', result.stderr)
+
+    def test_sets_explicitIds_rejectsSetNumber(self):
+        result = subprocess.run(
+            [sys.executable, _BIN, 'sets', '--set-id', '52353', '910063-1'], capture_output=True, text=True
+        )
+        self.assertEqual(2, result.returncode)
+        self.assertIn('multiple set IDs must all be numeric', result.stderr)
 
     def test_sets_positional_cannotCombineWithSetId(self):
         result = subprocess.run([_BIN, 'sets', '1234', '--set-id', '5678'], capture_output=True, text=True)
