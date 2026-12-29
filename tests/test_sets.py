@@ -7,6 +7,42 @@ from brickset import sets
 
 class TestSets(unittest.TestCase):
 
+    @mock.patch('brickset.cache.get_cache', return_value={'sets': {}})
+    @mock.patch('brickset.cache.save_cache')
+    @mock.patch('builtins.print')
+    @mock.patch('brickset.api.execute_api_request')
+    def test_getSets_multipleIdsWithCacheMiss(self, mock_api, mock_print, mock_save, mock_cache):
+        mock_api.side_effect = [
+            {'sets': [{'setID': 52353, 'number': '910060', 'numberVariant': 1}]},
+            {'sets': []},
+            {'sets': [{'setID': 52356, 'number': '910063', 'numberVariant': 1}]},
+            {'sets': [], 'matches': 2},
+        ]
+        sets.get_sets(
+            sets.SetFilters(set_id=['52353', '99999', '52356'], owned=True),
+            limit=20, order_by=None, extended=False, id_only=False, count=True
+        )
+        self.assertEqual(mock_api.call_args_list, [
+            mock.call('getSets', include_hash=True, params={'setID': '52353'}),
+            mock.call('getSets', include_hash=True, params={'setID': '99999'}),
+            mock.call('getSets', include_hash=True, params={'setID': '52356'}),
+            mock.call('getSets', include_hash=True, params={
+                'setNumber': '910060-1,910063-1', 'owned': 1, 'pageSize': 0
+            }),
+        ])
+        mock_print.assert_called_once_with(2)
+
+    @mock.patch('brickset.cache.id_to_set_number_generator', return_value=iter([None, None]))
+    @mock.patch('builtins.print')
+    @mock.patch('brickset.api.execute_api_request')
+    def test_getSets_unknownIdsDoNotQueryAllSets(self, mock_api, mock_print, mock_numbers):
+        sets.get_sets(
+            sets.SetFilters(set_id=['111', '222']),
+            limit=20, order_by=None, extended=False, id_only=False, count=True
+        )
+        mock_api.assert_not_called()
+        mock_print.assert_called_once_with(0)
+
     @mock.patch('brickset.cache.update_cache')
     @mock.patch('builtins.print')
     @mock.patch('brickset.api.execute_api_request')
