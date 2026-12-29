@@ -188,7 +188,10 @@ if __name__ == '__main__':
     # ------------------------------------------
     # NOTES
     # ------------------------------------------
-    # TODO(#15): getUserNotes
+    notes_parser = subparsers.add_parser(
+        'notes', help='show notes for sets in your collection', description='show notes for sets in your collection'
+    )
+    notes_parser.set_defaults(func=user.show_notes)
 
     # ------------------------------------------
     # COLLECTION

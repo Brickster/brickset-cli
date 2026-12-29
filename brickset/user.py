@@ -10,6 +10,12 @@ from .config import _config_directory, get_config
 _CONFIG_FILENAME = 'config'
 
 
+def show_notes() -> None:
+    notes_json = api.execute_api_request('getUserNotes', include_hash=True)
+    for note in notes_json.get('userNotes') or []:
+        print(f'{note["setID"]}: {note["notes"]}')
+
+
 def show_usage(mode: str) -> None:
     usage_json = api.execute_api_request('getKeyUsageStats')
     if mode == 'ALL':

@@ -1,6 +1,7 @@
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -13,6 +14,16 @@ class TestBrickset(unittest.TestCase):
     def test_help(self):
         help_output = subprocess.check_output([_BIN, '-h'], text=True)
         self.assertTrue(help_output.startswith('usage: brickset'))
+
+    def test_notes_requiresLogin(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            Path(tmpdir, 'config').write_text(json.dumps({'api_key': 'fake'}))
+            env = {**os.environ, 'BRICKSET_DIR': tmpdir}
+            result = subprocess.run(
+                [sys.executable, _BIN, 'notes'], capture_output=True, text=True, env=env
+            )
+        self.assertEqual(1, result.returncode)
+        self.assertIn('user hash required. Run: brickset login', result.stderr)
 
     def test_sets_requiresAtLeastOneFilter(self):
         result = subprocess.run([_BIN, 'sets'], capture_output=True, text=True)
